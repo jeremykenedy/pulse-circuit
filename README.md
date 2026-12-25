@@ -8,6 +8,8 @@
 
 <p align="center">An animated field of luminous geometric shapes for Fire TV, Android TV, and Google TV.</p>
 
+<p align="center"><strong><a href="https://github.com/jeremykenedy/fire-tv-toolkit#desktop-app">Install with Fire TV Toolkit</a></strong><br>Download Toolkit for macOS, Windows or Linux, connect your TV and open <a href="https://github.com/jeremykenedy/fire-tv-toolkit/blob/main/docs/DESKTOP.md#install-all-screensavers">Screensavers</a>.</p>
+
 <p align="center">
     <a href="https://github.com/jeremykenedy/pulse-circuit/releases"><img src="https://img.shields.io/github/downloads/jeremykenedy/pulse-circuit/total?label=downloads" alt="GitHub release downloads"></a>
     <a href="https://github.com/jeremykenedy/pulse-circuit/releases"><img src="https://img.shields.io/github/v/release/jeremykenedy/pulse-circuit?label=latest%20release" alt="Latest stable release"></a>
