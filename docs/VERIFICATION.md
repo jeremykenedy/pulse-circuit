@@ -1,5 +1,13 @@
 # Verification
 
+## Version 1.1.0
+
+A Google TV API 34 emulator installed the signed 1.1.0/code2 candidate with SHA-256 `d8044368c64f946e385bd1e75dcd262e17e60dea96794e4cd59637c9e00e3cc1`. Native settings and two distinct preview frames were captured and visually reviewed. The frames showed camera movement, detailed components and moving circuit lights. The final package adds the bundled preview image with identical DEX and scene shader.
+
+Host options and installer tests passed. Java and installer line and branch coverage passed at 100%. The signed APK built with SDK36 tools. Documentation, privacy and style checks passed. The local ANGLE driver compiled the fragment shader. Physical Fire TV frame rate, extended thermal behavior and automatic idle activation remain unverified for this build.
+
+## Historical 1.0.0 checks
+
 ## Device matrix
 
 | Device | Platform | Resolution | Result |

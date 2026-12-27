@@ -13,7 +13,7 @@ public final class SettingsValues {
         if ("pulse".equals(key)) return oneOf(value, "calm", "balanced", "rapid", "random");
         if ("brightness".equals(key)) return oneOf(value, "dim", "balanced", "bright", "random");
         if ("geometry".equals(key)) return oneOf(value, "mixed", "triangles", "diamonds", "hexagons", "random");
-        return false;
+        return RenderOptions.supported(key, value);
     }
 
     private static boolean oneOf(String value, String... choices) {

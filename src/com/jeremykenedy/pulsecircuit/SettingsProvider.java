@@ -56,7 +56,11 @@ public final class SettingsProvider extends ContentProvider {
         cursor.addRow(new Object[] {"pulse", "Pulse rhythm", "choice", "balanced", "calm|balanced|rapid|random", true});
         cursor.addRow(new Object[] {"brightness", "Light intensity", "choice", "bright", "dim|balanced|bright|random", true});
         cursor.addRow(new Object[] {"randomize_all", "Randomize all settings each start", "boolean", "false", "true|false", false});
-        return cursor;
+        for (int k = 0; k < RenderOptions.KEYS.length; k++) {
+        cursor.addRow(new Object[] {RenderOptions.KEYS[k], RenderOptions.TITLES[k], "choice",
+            RenderOptions.DEFAULTS[k], android.text.TextUtils.join("|", RenderOptions.VALUES[k]), false});
+    }
+    return cursor;
     }
 
     private Cursor settingsCursor() {
@@ -70,7 +74,10 @@ public final class SettingsProvider extends ContentProvider {
         cursor.addRow(new Object[] {"pulse", preferences.getString("pulse", "balanced")});
         cursor.addRow(new Object[] {"brightness", preferences.getString("brightness", "bright")});
         cursor.addRow(new Object[] {"randomize_all", Boolean.toString(preferences.getBoolean("randomize_all", false))});
-        return cursor;
+        for (int k = 0; k < RenderOptions.KEYS.length; k++) {
+        cursor.addRow(new Object[] {RenderOptions.KEYS[k], preferences.getString(RenderOptions.KEYS[k], RenderOptions.DEFAULTS[k])});
+    }
+    return cursor;
     }
 
     @Override

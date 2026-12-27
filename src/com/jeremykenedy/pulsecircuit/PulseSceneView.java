@@ -2,178 +2,140 @@ package com.jeremykenedy.pulsecircuit;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Canvas;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.Shader;
+import android.opengl.GLES20;
+import android.opengl.GLSurfaceView;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
-import android.view.View;
-
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
 import java.util.Random;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
 
-final class PulseSceneView extends View {
-    private static final int PARTICLE_COUNT = 60;
-    private static final float TAU = 6.2831853f;
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path polygon = new Path();
-    private final Random random = new Random(241009L);
-    private final float[] phase = new float[PARTICLE_COUNT];
-    private final float[] orbit = new float[PARTICLE_COUNT];
-    private final float[] size = new float[PARTICLE_COUNT];
-    private final int[] sides = new int[PARTICLE_COUNT];
-    private PulseOptions options;
-    private LinearGradient background;
-    private long startedAt;
+final class PulseSceneView extends GLSurfaceView implements GLSurfaceView.Renderer {
+    private final FloatBuffer quad = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer();
+    private final float[] style = new float[4], detail = new float[4], primary = new float[3], secondary = new float[3];
+    private final int[] locations = new int[9];
+    private final int widthLimit, fps;
+    private final float[] background = new float[3];
+    private float density;
+    private long start, lastFrame;
+    private int program, width, height;
     private boolean running;
 
     PulseSceneView(Context context) {
         super(context);
-        setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        for (int i = 0; i < PARTICLE_COUNT; i++) {
-            phase[i] = random.nextFloat() * TAU;
-            orbit[i] = 0.12f + random.nextFloat() * 0.82f;
-            size[i] = 0.35f + random.nextFloat() * 0.9f;
-            sides[i] = 3 + random.nextInt(4);
-        }
-        loadOptions();
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        Random random = new Random();
+        PulseOptions options = PulseOptions.resolve(prefs.getString("density", "many"), prefs.getString("motion", "steady"),
+                prefs.getString("palette", "cyan"), prefs.getString("arena", "midnight"), prefs.getString("pulse", "balanced"),
+                prefs.getString("brightness", "bright"), prefs.getString("geometry", "mixed"), prefs.getBoolean("randomize_all", false), random);
+        style[0] = options.speed; style[1] = options.pulseRate; style[2] = options.intensity; style[3] = options.shapeMode;
+        color(primary, options.primary); color(secondary, options.secondary);
+        color(background, options.backgroundTop);
+        density = 1.65f * (float) Math.sqrt(options.count / 24f);
+        for (int k = 0; k < 4; k++) detail[k] = RenderOptions.index(k, prefs.getString(RenderOptions.KEYS[k], RenderOptions.DEFAULTS[k]));
+        widthLimit = new int[] {720, 960, 1440, 1920}[RenderOptions.index(4, prefs.getString("render_quality", "balanced"))];
+        fps = new int[] {24, 30, 60}[RenderOptions.index(5, prefs.getString("frame_rate", "30"))];
+        quad.put(new float[] {-1,-1, 1,-1, -1,1, 1,1}).position(0);
+        setEGLContextClientVersion(2);
+        setEGLConfigChooser(8, 8, 8, 0, 0, 0);
+        setPreserveEGLContextOnPause(true);
+        setRenderer(this);
+        setRenderMode(RENDERMODE_CONTINUOUSLY);
     }
 
     void start() {
-        if (!running) {
-            running = true;
-            startedAt = SystemClock.uptimeMillis();
-            postInvalidateOnAnimation();
-        }
+        if (running) return;
+        running = true;
+        onResume();
     }
 
     void stop() {
+        if (!running) return;
         running = false;
-        removeCallbacks(invalidator);
+        onPause();
     }
 
-    @Override
-    protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
-        if (getWidth() <= 0 || getHeight() <= 0) return;
-        float time = (SystemClock.uptimeMillis() - startedAt) / 1000f;
-        drawArena(canvas, time);
-        drawShapes(canvas, time);
-        drawParticles(canvas, time);
-        if (running) postDelayed(invalidator, 33L);
-    }
-
-    @Override
-    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-        super.onSizeChanged(width, height, oldWidth, oldHeight);
-        background = new LinearGradient(0, 0, 0, Math.max(height, 1), options.backgroundTop,
-                options.backgroundBottom, Shader.TileMode.CLAMP);
-    }
-
-    private final Runnable invalidator = new Runnable() {
-        @Override public void run() { if (running) invalidate(); }
-    };
-
-    private void loadOptions() {
-        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(getContext());
-        options = PulseOptions.resolve(preferences.getString("density", "many"),
-                preferences.getString("motion", "steady"), preferences.getString("palette", "cyan"),
-                preferences.getString("arena", "midnight"), preferences.getString("pulse", "balanced"),
-                preferences.getString("brightness", "bright"),
-                preferences.getString("geometry", "mixed"),
-                preferences.getBoolean("randomize_all", false), new Random(System.currentTimeMillis()));
-    }
-
-    private void drawArena(Canvas canvas, float time) {
-        paint.setAlpha(255);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setShader(background);
-        canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
-        paint.setShader(null);
-        float cx = getWidth() * 0.5f;
-        float cy = getHeight() * 0.5f;
-        float base = Math.min(getWidth(), getHeight());
-        paint.setStyle(Paint.Style.STROKE);
-        for (int ring = 0; ring < 6; ring++) {
-            float phaseOffset = (time * options.speed * options.pulseRate * 0.13f + ring / 6f) % 1f;
-            float radius = base * (0.08f + phaseOffset * 0.48f);
-            int alpha = (int) ((1f - phaseOffset) * 76f * options.intensity);
-            paint.setColor(withAlpha(ring % 2 == 0 ? options.primary : options.secondary, alpha));
-            paint.setStrokeWidth(Math.max(1.5f, base * 0.0018f));
-            canvas.drawCircle(cx, cy, radius, paint);
-        }
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(withAlpha(options.primary, 30));
-        canvas.drawCircle(cx, cy, base * (0.10f + 0.025f * (float) Math.sin(time * options.pulseRate)), paint);
-        paint.setStyle(Paint.Style.STROKE);
-    }
-
-    private void drawShapes(Canvas canvas, float time) {
-        float width = getWidth();
-        float height = getHeight();
-        float base = Math.min(width, height);
-        float cx = width * 0.5f;
-        float cy = height * 0.5f;
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 0; i < options.count; i++) {
-            float angularSpeed = options.speed * (0.10f + (i % 7) * 0.012f);
-            float angle = phase[i] + time * angularSpeed;
-            float distance = orbit[i] * (0.80f + 0.08f * (float) Math.sin(time * 0.31f + phase[i]));
-            float px = cx + (float) Math.cos(angle) * width * 0.43f * distance;
-            float py = cy + (float) Math.sin(angle * 0.91f) * height * 0.40f * distance;
-            float radius = base * 0.011f * size[i];
-            int color = i % 3 == 0 ? options.secondary : options.primary;
-            int alpha = (int) ((150 + 82 * (0.5f + 0.5f * Math.sin(time * options.pulseRate * 1.4f + phase[i])))
-                    * options.intensity);
-            paint.setStrokeWidth(radius * 0.8f);
-            paint.setColor(withAlpha(color, alpha / 4));
-            canvas.drawLine(px - (float) Math.cos(angle) * radius * 2.5f,
-                    py - (float) Math.sin(angle) * radius * 2.5f,
-                    px + (float) Math.cos(angle) * radius * 2.5f,
-                    py + (float) Math.sin(angle) * radius * 2.5f, paint);
-            paint.setStrokeWidth(Math.max(1.5f, radius * 0.28f));
-            paint.setColor(withAlpha(color, alpha));
-            drawPolygon(canvas, px, py, radius, options.shapeMode == 0 ? sides[i] : options.shapeMode,
-                    angle + time * 0.22f);
-            paint.setColor(withAlpha(color, alpha / 3));
-            paint.setStrokeWidth(Math.max(1f, radius * 1.5f));
-            canvas.drawCircle(px, py, radius * 1.25f, paint);
-        }
-        paint.setStyle(Paint.Style.FILL);
-    }
-
-    private void drawPolygon(Canvas canvas, float x, float y, float radius, int points, float rotation) {
-        polygon.reset();
-        for (int i = 0; i < points; i++) {
-            float angle = rotation + TAU * i / points;
-            float px = x + (float) Math.cos(angle) * radius;
-            float py = y + (float) Math.sin(angle) * radius;
-            if (i == 0) polygon.moveTo(px, py);
-            else polygon.lineTo(px, py);
-        }
-        polygon.close();
-        canvas.drawPath(polygon, paint);
-    }
-
-    private void drawParticles(Canvas canvas, float time) {
-        float base = Math.min(getWidth(), getHeight());
-        paint.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < PARTICLE_COUNT; i++) {
-            float angle = phase[i] * 1.7f - time * options.speed * (0.04f + (i % 5) * 0.009f);
-            float distance = (0.08f + ((i * 37) % 83) / 100f) * base;
-            float px = getWidth() * 0.5f + (float) Math.cos(angle) * distance;
-            float py = getHeight() * 0.5f + (float) Math.sin(angle * 1.13f) * distance * 0.56f;
-            float pulse = 0.45f + 0.55f * (0.5f + 0.5f * (float) Math.sin(time * options.pulseRate + phase[i]));
-            paint.setColor(withAlpha(i % 4 == 0 ? options.secondary : options.primary,
-                    (int) (165 * pulse * options.intensity)));
-            canvas.drawCircle(px, py, Math.max(1.8f, base * 0.0025f * pulse), paint);
+    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (w > 0 && h > 0) {
+            int target = Math.min(w, widthLimit);
+            getHolder().setFixedSize(target, Math.max(1, Math.round(target * h / (float) w)));
         }
     }
 
-    private static int withAlpha(int color, int alpha) {
-        return (color & 0x00ffffff) | (Math.max(0, Math.min(255, alpha)) << 24);
+    @Override public void onSurfaceCreated(GL10 unused, EGLConfig config) {
+        int vertex = compile(GLES20.GL_VERTEX_SHADER, "attribute vec2 aPosition; void main(){gl_Position=vec4(aPosition,0.,1.);}");
+        int fragment = compile(GLES20.GL_FRAGMENT_SHADER, readShader());
+        program = GLES20.glCreateProgram();
+        GLES20.glAttachShader(program, vertex);
+        GLES20.glAttachShader(program, fragment);
+        GLES20.glBindAttribLocation(program, 0, "aPosition");
+        GLES20.glLinkProgram(program);
+        int[] linked = new int[1];
+        GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, linked, 0);
+        if (linked[0] == 0) throw new IllegalStateException(GLES20.glGetProgramInfoLog(program));
+        GLES20.glDeleteShader(vertex);
+        GLES20.glDeleteShader(fragment);
+        String[] names = {"uResolution", "uTime", "uStyle", "uDetail", "uPrimary", "uSecondary", "uGlyphs", "uBackground", "uDensity"};
+        for (int k = 0; k < names.length; k++) locations[k] = GLES20.glGetUniformLocation(program, names[k]);
+        GLES20.glUseProgram(program);
+
+        if (start == 0) start = SystemClock.uptimeMillis();
+    }
+
+    @Override public void onSurfaceChanged(GL10 unused, int w, int h) {
+        width = w; height = h;
+        GLES20.glViewport(0, 0, w, h);
+    }
+
+    @Override public void onDrawFrame(GL10 unused) {
+        long now = SystemClock.uptimeMillis();
+        if (lastFrame != 0) {
+            long wait = 1000 / fps - (now - lastFrame);
+            if (wait > 0) SystemClock.sleep(wait);
+        }
+        lastFrame = SystemClock.uptimeMillis();
+        GLES20.glUseProgram(program);
+        GLES20.glUniform2f(locations[0], width, height);
+        GLES20.glUniform1f(locations[1], (lastFrame - start) / 1000f);
+        GLES20.glUniform4fv(locations[2], 1, style, 0);
+        GLES20.glUniform4fv(locations[3], 1, detail, 0);
+        GLES20.glUniform3fv(locations[4], 1, primary, 0);
+        GLES20.glUniform3fv(locations[5], 1, secondary, 0);
+        GLES20.glUniform3fv(locations[7], 1, background, 0);
+        GLES20.glUniform1f(locations[8], density);
+        GLES20.glEnableVertexAttribArray(0);
+        GLES20.glVertexAttribPointer(0, 2, GLES20.GL_FLOAT, false, 0, quad);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+    }
+
+    private String readShader() {
+        try (InputStream in = getContext().getAssets().open("scene.frag")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] data = new byte[4096]; int size;
+            while ((size = in.read(data)) != -1) out.write(data, 0, size);
+            return out.toString("UTF-8");
+        } catch (java.io.IOException error) { throw new IllegalStateException("The scene shader is missing", error); }
+    }
+
+    private static int compile(int type, String source) {
+        int shader = GLES20.glCreateShader(type);
+        GLES20.glShaderSource(shader, source);
+        GLES20.glCompileShader(shader);
+        int[] status = new int[1];
+        GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, status, 0);
+        if (status[0] == 0) throw new IllegalStateException(GLES20.glGetShaderInfoLog(shader));
+        return shader;
+    }
+
+    private static void color(float[] out, int color) {
+        out[0] = ((color >> 16) & 255) / 255f;
+        out[1] = ((color >> 8) & 255) / 255f;
+        out[2] = (color & 255) / 255f;
     }
 }

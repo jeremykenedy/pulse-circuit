@@ -6,7 +6,7 @@
     </picture>
 </p>
 
-<p align="center">An animated field of luminous geometric shapes for Fire TV, Android TV, and Google TV.</p>
+<p align="center">A moving three-dimensional circuit with shaded hardware and traveling light for Fire TV and Android TV.</p>
 
 <p align="center"><strong><a href="https://github.com/jeremykenedy/fire-tv-toolkit#desktop-app">Install with Fire TV Toolkit</a></strong><br>Download Toolkit for macOS, Windows or Linux, connect your TV and open <a href="https://github.com/jeremykenedy/fire-tv-toolkit/blob/main/docs/DESKTOP.md#install-all-screensavers">Screensavers</a>.</p>
 
@@ -37,19 +37,20 @@
 
 ## Overview
 
-Pulse Circuit draws a continuously moving abstract arena with orbiting polygons, fine trails, drifting particles, and expanding pulse rings. It is an original geometric screensaver inspired by vector arcade motion. It contains no game characters, game marks, or copied artwork.
+Pulse Circuit moves across a detailed circuit board with raised components, fine metallic connections and traveling light. Choose the camera, component geometry, density, colors and lighting in the app.
 
 Show some love by starring this repository on GitHub.
 
 ## Features
 
-- Continuous hardware-accelerated Canvas animation, with no still-image transitions.
-- Five density levels, three motion speeds, four neon palettes, three arena colors, three pulse rhythms, and three light levels.
-- Mixed polygons or focused triangle, diamond, and hexagon geometry.
-- Random selection for each setting and an optional randomize-all mode at screensaver start.
-- Settings available through the app and its documented Android settings provider.
-- Offline rendering with no network permission or runtime network requests.
-- A guided standalone installer for installing, updating, and removing the app over ADB.
+| Feature | What it does | Guide |
+| --- | --- | --- |
+| Live GPU scene | Shaded three-dimensional hardware with moving circuit light. | [Architecture](docs/ARCHITECTURE.md) |
+| Scene controls | Choose colors, density, motion, depth, camera, glow and trails. | [Configuration](docs/CONFIGURATION.md) |
+| Performance controls | Set rendering detail and a 24, 30 or 60 fps cap. | [Configuration](docs/CONFIGURATION.md#rendering-controls) |
+| Saved preferences | Keep local choices through an in-place upgrade. | [Installation](docs/INSTALLATION.md) |
+| Host settings | Read supported options and update visual preferences. | [Settings contract](docs/CONFIGURATION.md) |
+
 
 ## Requirements
 
@@ -57,7 +58,7 @@ Show some love by starring this repository on GitHub.
 - For ADB installation, Android platform tools and an authorized TV connection.
 - For building, Android SDK platform 36, build-tools 36.0.0, Java, OpenSSL, `keytool`, and `zip`.
 
-The app draws to the display surface provided by Android. This project has not been validated on a physical 4K panel and does not claim native 4K rendering or a particular frame rate.
+OpenGL ES 2.0 is required. Rendering detail controls the surface width, up to 1920 pixels. Native 4K output and physical Fire TV frame rates remain unverified for 1.1.0.
 
 ## Installation
 
@@ -92,7 +93,7 @@ firetv-screensavers --uninstall=pulse-circuit --yes --force
 
 Run `firetv-screensavers --help` for the current Toolkit options. These commands install and select the app; the app's palette and animation options remain in Pulse Circuit settings.
 
-[Fire TV UI](https://github.com/jeremykenedy/fire-tv-ui) can select Pulse Circuit and show its preview after the saver is installed. Its current picker does not download or install screensaver repositories.
+[Fire TV UI](https://github.com/jeremykenedy/fire-tv-ui) can select Pulse Circuit and show its preview after the saver is installed. Its Screensavers menu can install and preview catalogued savers.
 
 ## Configuration
 
@@ -117,14 +118,13 @@ Pulse Circuit has no ads, analytics, telemetry, crash reporting, tracking, or ru
 
 ## Screenshots
 
-These captures show Pulse Circuit running on the Android TV emulator and its remote-friendly settings. The screensaver preview was left running for 45 seconds before capture, and the image was visually reviewed. See [verification](docs/VERIFICATION.md) for device and capture details.
+Pulse Circuit 1.1.0 on a Google TV API 34 emulator. The two preview frames show continuing camera and circuit motion. See [verification](docs/VERIFICATION.md) for the limits of these checks.
 
-<table>
-    <tr>
-        <td align="center"><a href="docs/screenshots/pulse-circuit-android-tv-api34-1920x1080.png"><img src="docs/screenshots/pulse-circuit-android-tv-api34-1920x1080.png" alt="Pulse Circuit's animated cyan and blue geometric arena with expanding rings and drifting shapes" width="600"></a><br><strong>Animated screensaver</strong></td>
-        <td align="center"><a href="docs/screenshots/pulse-circuit-settings-api34-1920x1080.png"><img src="docs/screenshots/pulse-circuit-settings-api34-1920x1080.png" alt="Pulse Circuit settings for arena, shape density, geometry, speed, palette, pulses, and light intensity" width="600"></a><br><strong>Settings</strong></td>
-    </tr>
-</table>
+<table><tr>
+<td><img src="art/screenshots/preview-v1.1.0-api34.png" alt="Pulse Circuit shaded three-dimensional components and illuminated circuit traces"></td>
+<td><img src="art/screenshots/later-v1.1.0-api34.png" alt="A later frame with the camera and moving light at a different position"></td>
+<td><img src="art/screenshots/settings-v1.1.0-api34.png" alt="Pulse Circuit 1.1.0 native settings"></td>
+</tr></table>
 
 ## Device verification
 
@@ -154,6 +154,7 @@ The Java option-resolution tests and installer tests cover app-owned logic. The 
 - [Device verification](docs/VERIFICATION.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Release process](docs/RELEASING.md)
+- [Version 1.1.0](docs/releases/v1.1.0.md)
 - [Release notes](docs/releases/)
 
 ## Support

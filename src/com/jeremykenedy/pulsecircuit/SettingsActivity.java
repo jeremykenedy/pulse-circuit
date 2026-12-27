@@ -32,7 +32,7 @@ public final class SettingsActivity extends Activity {
         title.setPadding(0, 0, 0, 20);
         content.addView(title);
         TextView help = new TextView(this);
-        help.setText("An animated field of drifting geometric forms and expanding light pulses.");
+        help.setText("A moving three-dimensional circuit with illuminated traces, ceramic chips and metallic connections.");
         help.setTextSize(16);
         content.addView(help);
         android.widget.Button preview = new android.widget.Button(this);
@@ -57,7 +57,10 @@ public final class SettingsActivity extends Activity {
                 new String[] {"Calm", "Balanced", "Rapid", "Random"}, "balanced");
         addChoice(content, "Light intensity", "brightness", new String[] {"dim", "balanced", "bright", "random"},
                 new String[] {"Dim", "Balanced", "Bright", "Random"}, "bright");
-        CheckBox randomize = new CheckBox(this);
+        for (int k = 0; k < RenderOptions.KEYS.length; k++) {
+        addChoice(content, RenderOptions.TITLES[k], RenderOptions.KEYS[k], RenderOptions.VALUES[k], RenderOptions.LABELS[k], RenderOptions.DEFAULTS[k]);
+    }
+    CheckBox randomize = new CheckBox(this);
         randomize.setText("Randomize all settings each time the screensaver starts");
         randomize.setTextSize(18);
         randomize.setChecked(preferences.getBoolean("randomize_all", false));
